@@ -1,0 +1,133 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/anomalyco/opencode
+  tag: "1.0.196"
+  pullPolicy: IfNotPresent
+
+command:
+  - opencode
+args:
+  - web
+  - --hostname
+  - 0.0.0.0
+  - --port
+  - "4096"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 4096
+
+persistence:
+  enabled: true
+  existingClaim: ""
+  accessMode: ReadWriteOnce
+  size: 5Gi
+  storageClassName: ""
+  mountPath: /data
+
+git:
+  config:
+    userName: ""
+    userEmail: ""
+    # Opcjonalne ID klucza GPG do podpisywania (auto-detekcja jesli puste).
+    signingKey: ""
+    signCommits: true
+
+env:
+  - name: XDG_DATA_HOME
+    value: /data/.local/share
+  - name: XDG_CONFIG_HOME
+    value: /data/.config
+  - name: XDG_CACHE_HOME
+    value: /data/.cache
+
+envFromSecrets: []
+# Przykład:
+# envFromSecrets:
+#   - opencode-api-keys
+
+infisical:
+  enabled: false
+  # hostAPI: "http://infisical-backend.infisical.svc.cluster.local:8080/api"
+  # syncConfig:
+  #   resyncInterval: 5m
+  #   instantUpdates: false
+  # authentication:
+  #   universalAuth:
+  #     credentialsRef:
+  #       secretName: infisical-universal-auth
+  #       secretNamespace: infisical
+  #     secretsScope:
+  #       projectId: ""
+  #       envSlug: "prod"
+  #       secretsPath: "/"
+  # managedSecret:
+  #   name: opencode-model-keys
+  #   creationPolicy: Owner
+  #   includeAllSecrets: false
+  #   data:
+  #     OPENROUTER_API_KEY: "{{ .OPENROUTER_API_KEY.Value }}"
+  #     OPENCODE_API_KEY: "{{ .OPENCODE_API_KEY.Value }}"
+  #     ZEN_API_KEY: "{{ .ZEN_API_KEY.Value }}"
+
+podSecurityContext: {}
+# podSecurityContext:
+#   fsGroup: 1000
+
+securityContext: {}
+# securityContext:
+#   runAsUser: 1000
+#   runAsGroup: 1000
+#   runAsNonRoot: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations:
+    # Dla streamingu/SSE przez reverse proxy czesto potrzeba:
+    # nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    # nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    {}
+  hosts:
+    - host: opencode.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+projectMgr:
+  enabled: true
+  image:
+    repository: ghcr.io/my-org/opencode-project-mgr
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  port: 3000
+  servicePort: 8080
+  basePath: /projects
+  projectsDir: /data/projects
+  keysPvc:
+    accessMode: ReadWriteOnce
+    size: 100Mi
+    storageClassName: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

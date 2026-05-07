@@ -1,0 +1,7 @@
+.git
+.gitignore
+.github/
+README.md
+src/
+*.log
+.DS_Store

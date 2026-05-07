@@ -1,0 +1,13 @@
+{
+  "name": "opencode-project-mgr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenCode Project Manager — SSH/GPG key management and git project cloning",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

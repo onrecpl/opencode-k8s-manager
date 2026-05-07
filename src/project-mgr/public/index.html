@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projects — OpenCode</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0d1117; color: #c9d1d9;
+  min-height: 100vh; display: flex; justify-content: center;
+  padding: 40px 16px;
+}
+.container { max-width: 720px; width: 100%; }
+h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; color: #f0f6fc; }
+.subtitle { color: #8b949e; font-size: 14px; margin-bottom: 28px; }
+
+.section-header {
+  font-size: 13px; font-weight: 600; color: #8b949e;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 10px; margin-top: 24px;
+}
+
+.card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 8px; padding: 20px; margin-bottom: 14px;
+}
+
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 12px; color: #8b949e; }
+.form-group input, .form-row input {
+  padding: 8px 12px; font-size: 14px; border: 1px solid #30363d;
+  border-radius: 6px; background: #0d1117; color: #c9d1d9;
+  outline: none; font-family: inherit;
+}
+.form-row input { flex: 1; min-width: 140px; }
+.form-group input:focus, .form-row input:focus { border-color: #58a6ff; }
+input::placeholder { color: #484f58; }
+
+.btn {
+  padding: 8px 16px; font-size: 13px; font-weight: 500;
+  border: 1px solid transparent; border-radius: 6px;
+  cursor: pointer; transition: background 0.15s;
+  font-family: inherit; white-space: nowrap;
+}
+.btn-primary { background: #238636; color: #fff; border-color: #2ea043; }
+.btn-primary:hover { background: #2ea043; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-danger { background: transparent; color: #f85149; border-color: #f85149; }
+.btn-danger:hover { background: #da3633; color: #fff; }
+.btn-outline { background: transparent; color: #c9d1d9; border-color: #30363d; }
+.btn-outline:hover { background: #30363d; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+.key-status { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.key-status .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dot-active { background: #238636; }
+.dot-inactive { background: #484f58; }
+.key-status span { font-size: 14px; }
+
+.fingerprint { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; color: #8b949e; }
+
+.key-display {
+  background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
+  padding: 12px; margin-top: 10px; max-height: 200px;
+  overflow: auto; font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px; white-space: pre-wrap; word-break: break-all;
+  display: none;
+}
+.key-display.open { display: block; }
+
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+.project-list { list-style: none; }
+.project-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border-bottom: 1px solid #21262d;
+  gap: 10px; flex-wrap: wrap;
+}
+.project-item:last-child { border-bottom: none; }
+.project-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.project-name { font-weight: 500; color: #f0f6fc; font-size: 14px; word-break: break-all; }
+.project-path {
+  font-size: 11px; color: #8b949e; margin-top: 1px;
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+.project-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.empty { text-align: center; padding: 24px 16px; color: #8b949e; font-size: 13px; }
+
+.toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 100;
+  padding: 10px 18px; border-radius: 8px; font-size: 13px;
+  animation: slideIn 0.25s ease-out; max-width: 400px;
+}
+.toast-success { background: #238636; color: #fff; }
+.toast-error { background: #da3633; color: #fff; }
+@keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+  border-radius: 50%; animation: spin 0.6s linear infinite;
+  margin-right: 6px; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+details { margin-top: 8px; }
+summary { color: #58a6ff; cursor: pointer; font-size: 13px; }
+details pre {
+  background: #0d1117; border-radius: 4px; padding: 10px;
+  font-size: 11px; max-height: 160px; overflow: auto;
+  white-space: pre-wrap; margin-top: 6px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Project Manager</h1>
+  <p class="subtitle">SSH keys, GPG keys, and git repositories for OpenCode.</p>
+
+  <!-- SSH -->
+  <div class="section-header">SSH Key</div>
+  <div class="card" id="sshCard">
+    <div class="key-status">
+      <span class="dot dot-inactive" id="sshDot"></span>
+      <span id="sshStatus">Checking...</span>
+    </div>
+    <div id="sshFingerprint" style="display:none">
+      <div class="fingerprint" id="sshFpText"></div>
+      <div class="action-row">
+        <button class="btn btn-outline btn-sm" id="sshShowBtn" onclick="toggleSSH()">Show public key</button>
+        <button class="btn btn-outline btn-sm" onclick="copySSH()">Copy public key</button>
+        <button class="btn btn-danger btn-sm" id="sshRegenBtn" onclick="regenerateSSH()">Regenerate</button>
+      </div>
+      <div class="key-display" id="sshDisplay"></div>
+    </div>
+    <div id="sshGenerate" style="display:none">
+      <div class="form-row" style="margin-top: 8px">
+        <input type="text" id="sshHosts" value="github.com gitlab.com" placeholder="Hosts (space-separated)" style="flex:2">
+        <button class="btn btn-primary" id="sshGenBtn" onclick="generateSSH()">Generate Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPG -->
+  <div class="section-header">GPG Key</div>
+  <div class="card" id="gpgCard">
+    <div class="key-status">
+      <span class="dot dot-inactive" id="gpgDot"></span>
+      <span id="gpgStatus">Checking...</span>
+    </div>
+    <div id="gpgInfo" style="display:none">
+      <div class="fingerprint" id="gpgKeyId"></div>
+      <div class="action-row">
+        <button class="btn btn-outline btn-sm" id="gpgShowBtn" onclick="toggleGPG()">Show public key</button>
+        <button class="btn btn-outline btn-sm" onclick="copyGPG()">Copy public key</button>
+        <button class="btn btn-danger btn-sm" id="gpgRegenBtn" onclick="regenerateGPG()">Regenerate</button>
+      </div>
+      <div class="key-display" id="gpgDisplay"></div>
+    </div>
+    <div id="gpgGenerate" style="display:none">
+      <div class="form-row" style="margin-top: 8px">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="gpgName" placeholder="Jan Kowalski">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="text" id="gpgEmail" placeholder="jan@example.com">
+        </div>
+        <button class="btn btn-primary" id="gpgGenBtn" onclick="generateGPG()">Generate Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projects -->
+  <div class="section-header">Projects</div>
+  <div class="card">
+    <div class="form-row">
+      <input type="text" id="repoUrl" placeholder="https://github.com/user/repo.git" autofocus>
+      <input type="text" id="repoName" placeholder="name (optional)" style="max-width:160px">
+      <button class="btn btn-primary" id="cloneBtn" onclick="cloneRepo()">Clone</button>
+    </div>
+    <ul class="project-list" id="projectList" style="margin-top: 16px"></ul>
+    <div class="empty" id="emptyState">No projects yet. Clone a repository above.</div>
+  </div>
+</div>
+
+<script>
+const API = "api";
+
+function toast(msg, type) {
+  const el = document.createElement("div");
+  el.className = "toast toast-" + type;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function setBtn(el, loading, text) {
+  el.disabled = loading;
+  el.innerHTML = loading ? '<span class="spinner"></span>' + text : text;
+}
+
+// ── SSH ──
+async function loadSSH() {
+  try {
+    const res = await fetch(API + "/ssh/status");
+    const data = await res.json();
+    document.getElementById("sshDot").className = "dot " + (data.exists ? "dot-active" : "dot-inactive");
+    document.getElementById("sshStatus").textContent = data.exists ? "SSH key configured" : "No SSH key";
+    document.getElementById("sshFingerprint").style.display = data.exists ? "" : "none";
+    document.getElementById("sshGenerate").style.display = data.exists ? "none" : "";
+    if (data.exists) {
+      document.getElementById("sshFpText").textContent = data.fingerprint || "";
+      document.getElementById("sshDisplay").textContent = data.publicKey || "";
+    }
+  } catch (e) { console.error(e); }
+}
+
+async function generateSSH() {
+  const btn = document.getElementById("sshGenBtn");
+  const hosts = document.getElementById("sshHosts").value.trim().split(/\s+/);
+  setBtn(btn, true, "Generating...");
+  try {
+    const res = await fetch(API + "/ssh/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hosts }),
+    });
+    if (res.ok) {
+      toast("SSH key generated. Copy the public key to GitHub/GitLab.", "success");
+      loadSSH();
+    } else {
+      const e = await res.json();
+      toast(e.error || "Failed", "error");
+    }
+  } catch (e) { toast("Network error", "error"); }
+  finally { setBtn(btn, false, "Generate Key"); }
+}
+
+async function regenerateSSH() {
+  if (!confirm("Regenerate SSH key? This will replace the existing key.")) return;
+  const btn = document.getElementById("sshRegenBtn");
+  const hosts = document.getElementById("sshHosts").value.trim().split(/\s+/);
+  setBtn(btn, true, "Regenerating...");
+  try {
+    const res = await fetch(API + "/ssh/regenerate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hosts }),
+    });
+    if (res.ok) {
+      toast("SSH key regenerated. Update the key in GitHub/GitLab!", "success");
+      loadSSH();
+    } else {
+      const e = await res.json();
+      toast(e.error || "Failed", "error");
+    }
+  } catch (e) { toast("Network error", "error"); }
+  finally { setBtn(btn, false, "Regenerate"); }
+}
+
+function toggleSSH() {
+  document.getElementById("sshDisplay").classList.toggle("open");
+}
+function copySSH() {
+  const text = document.getElementById("sshDisplay").textContent;
+  navigator.clipboard.writeText(text).then(() => toast("Public key copied!", "success"));
+}
+
+// ── GPG ──
+async function loadGPG() {
+  try {
+    const res = await fetch(API + "/gpg/status");
+    const data = await res.json();
+    document.getElementById("gpgDot").className = "dot " + (data.exists ? "dot-active" : "dot-inactive");
+    document.getElementById("gpgStatus").textContent = data.exists
+      ? `GPG key: ${data.name || "?"} <${data.email || "?"}>`
+      : "No GPG key";
+    document.getElementById("gpgInfo").style.display = data.exists ? "" : "none";
+    document.getElementById("gpgGenerate").style.display = data.exists ? "none" : "";
+    if (data.exists) {
+      document.getElementById("gpgKeyId").textContent = "Key ID: " + (data.keyId || "?");
+      document.getElementById("gpgDisplay").textContent = data.publicKey || "";
+    }
+  } catch (e) { console.error(e); }
+}
+
+async function generateGPG() {
+  const btn = document.getElementById("gpgGenBtn");
+  const name = document.getElementById("gpgName").value.trim();
+  const email = document.getElementById("gpgEmail").value.trim();
+  if (!name || !email) { toast("Name and email are required", "error"); return; }
+  setBtn(btn, true, "Generating...");
+  try {
+    const res = await fetch(API + "/gpg/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email }),
+    });
+    if (res.ok) {
+      toast("GPG key generated. Add the public key to GitHub.", "success");
+      loadGPG();
+    } else {
+      const e = await res.json();
+      toast(e.error || "Failed", "error");
+    }
+  } catch (e) { toast("Network error", "error"); }
+  finally { setBtn(btn, false, "Generate Key"); }
+}
+
+async function regenerateGPG() {
+  if (!confirm("Regenerate GPG key? This will replace the existing key.")) return;
+  const btn = document.getElementById("gpgRegenBtn");
+  const name = document.getElementById("gpgName").value.trim();
+  const email = document.getElementById("gpgEmail").value.trim();
+  if (!name || !email) { toast("Name and email are required", "error"); return; }
+  setBtn(btn, true, "Regenerating...");
+  try {
+    const res = await fetch(API + "/gpg/regenerate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email }),
+    });
+    if (res.ok) {
+      toast("GPG key regenerated. Update the key in GitHub!", "success");
+      loadGPG();
+    } else {
+      const e = await res.json();
+      toast(e.error || "Failed", "error");
+    }
+  } catch (e) { toast("Network error", "error"); }
+  finally { setBtn(btn, false, "Regenerate"); }
+}
+
+function toggleGPG() {
+  document.getElementById("gpgDisplay").classList.toggle("open");
+}
+function copyGPG() {
+  const text = document.getElementById("gpgDisplay").textContent;
+  navigator.clipboard.writeText(text).then(() => toast("Public key copied!", "success"));
+}
+
+// ── Projects ──
+async function loadProjects() {
+  try {
+    const res = await fetch(API + "/projects");
+    const data = await res.json();
+    const list = document.getElementById("projectList");
+    const empty = document.getElementById("emptyState");
+    if (!data.length) { list.innerHTML = ""; empty.style.display = ""; return; }
+    empty.style.display = "none";
+    list.innerHTML = data.map(p =>
+      '<li class="project-item">' +
+        '<div class="project-info">' +
+          '<span>' + (p.git ? "📁" : "📄") + '</span>' +
+          '<div>' +
+            '<div class="project-name">' + esc(p.name) + '</div>' +
+            '<div class="project-path">' + esc(p.path) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="project-actions">' +
+          '<button class="btn btn-primary btn-sm" onclick="copyPath(\'' + escAttr(p.path) + '\')">Copy path</button>' +
+          '<button class="btn btn-danger btn-sm" onclick="deleteProject(\'' + escAttr(p.name) + '\')">Delete</button>' +
+        '</div>' +
+      '</li>'
+    ).join("");
+  } catch (e) { console.error(e); }
+}
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function escAttr(s) { return s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;"); }
+
+function copyPath(p) {
+  navigator.clipboard.writeText(p).then(() => toast("Path copied!", "success"));
+}
+
+async function cloneRepo() {
+  const urlInput = document.getElementById("repoUrl");
+  const nameInput = document.getElementById("repoName");
+  const btn = document.getElementById("cloneBtn");
+  const url = urlInput.value.trim();
+  const name = nameInput.value.trim();
+  if (!url) { toast("Enter a repository URL", "error"); return; }
+  setBtn(btn, true, "Cloning...");
+  try {
+    const res = await fetch(API + "/projects/clone", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, name: name || undefined }),
+    });
+    const data = await res.json();
+    if (res.ok) { toast("Cloned: " + data.name, "success"); urlInput.value = ""; nameInput.value = ""; loadProjects(); }
+    else { toast(data.error || "Clone failed", "error"); }
+  } catch (e) { toast("Network error", "error"); }
+  finally { setBtn(btn, false, "Clone"); }
+}
+
+async function deleteProject(name) {
+  if (!confirm("Delete \"" + name + "\"? This cannot be undone.")) return;
+  try {
+    const res = await fetch(API + "/projects/" + encodeURIComponent(name), { method: "DELETE" });
+    const data = await res.json();
+    if (res.ok) { toast("Deleted: " + data.deleted, "success"); loadProjects(); }
+    else { toast(data.error || "Delete failed", "error"); }
+  } catch (e) { toast("Network error", "error"); }
+}
+
+document.getElementById("repoUrl").addEventListener("keydown", e => { if (e.key === "Enter") cloneRepo(); });
+
+// Init
+loadSSH();
+loadGPG();
+loadProjects();
+</script>
+</body>
+</html>

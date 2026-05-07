@@ -1,0 +1,17 @@
+{{- if .Values.projectMgr.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "opencode.fullname" . }}-keys
+  labels:
+    {{- include "opencode.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.projectMgr.keysPvc.accessMode | default "ReadWriteOnce" }}
+  resources:
+    requests:
+      storage: {{ .Values.projectMgr.keysPvc.size | default "1Gi" }}
+  {{- if .Values.projectMgr.keysPvc.storageClassName }}
+  storageClassName: {{ .Values.projectMgr.keysPvc.storageClassName }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: opencode
+description: Helm chart for OpenCode web UI with Project Manager sidecar on Kubernetes
+type: application
+version: 0.1.0
+appVersion: "1.0.196"
+annotations:
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial chart release with project-mgr sidecar

@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opencode
+  labels:
+    {{- include "opencode.labels" . | nindent 4 }}
+spec:
+  ingressClassName: cloudflare-tunnel
+  rules:
+    - host: opencode.lemieszko.pl
+      http:
+        paths:
+          {{- if .Values.projectMgr.enabled }}
+          - path: /projects
+            pathType: Prefix
+            backend:
+              service:
+                name: opencode
+                port:
+                  number: {{ .Values.projectMgr.servicePort }}
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: opencode
+                port:
+                  number: 80

@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "opencode.fullname" . }}
+  labels:
+    {{- include "opencode.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "opencode.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.targetPort }}
+      protocol: TCP
+    {{- if .Values.projectMgr.enabled }}
+    - name: project-mgr
+      port: {{ .Values.projectMgr.servicePort }}
+      targetPort: {{ .Values.projectMgr.port }}
+      protocol: TCP
+    {{- end }}

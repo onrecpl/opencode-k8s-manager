@@ -1,0 +1,62 @@
+{{- if and .Values.projectMgr.enabled (or .Values.git.config.userName .Values.git.config.userEmail) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "opencode.fullname" . }}-git-setup
+  labels:
+    {{- include "opencode.labels" . | nindent 4 }}
+data:
+  setup.sh: |
+    #!/bin/sh
+    set -e
+
+    echo "==> Git setup init container (copying keys from /keys to /data)"
+
+    # SSH — copy from /keys PVC to OpenCode-accessible /data
+    if [ -f /keys/ssh/id_ed25519 ]; then
+      echo "==> Copying SSH keys"
+      mkdir -p /data/.ssh
+      chmod 700 /data/.ssh
+      cp /keys/ssh/id_ed25519 /data/.ssh/id_ed25519
+      cp /keys/ssh/id_ed25519.pub /data/.ssh/id_ed25519.pub 2>/dev/null || true
+      chmod 600 /data/.ssh/id_ed25519
+      if [ -f /keys/ssh/known_hosts ]; then
+        cp /keys/ssh/known_hosts /data/.ssh/known_hosts
+        chmod 644 /data/.ssh/known_hosts
+      fi
+      echo "==> SSH keys copied"
+    else
+      echo "==> No SSH key found in /keys, skipping"
+    fi
+
+    # GPG — clone keyring from /keys PVC
+    if [ -f /keys/gpg/signing-key-id ]; then
+      echo "==> Copying GPG keyring"
+      rm -rf /data/.gnupg
+      cp -a /keys/gpg /data/.gnupg
+      chmod 700 /data/.gnupg
+      find /data/.gnupg -type f -exec chmod 600 {} \;
+      echo "==> GPG keyring copied"
+    else
+      echo "==> No GPG key found in /keys, skipping"
+    fi
+
+    # Git config (always written, even without keys)
+    echo "==> Writing git config"
+    cat > /data/.gitconfig << 'GITCONFIG'
+    [user]
+      name = {{ .Values.git.config.userName }}
+      email = {{ .Values.git.config.userEmail }}
+    [commit]
+      gpgsign = {{ .Values.git.config.signCommits | default false }}
+    GITCONFIG
+
+    if [ -n "{{ .Values.git.config.signingKey }}" ]; then
+      echo "  signingkey = {{ .Values.git.config.signingKey }}" >> /data/.gitconfig
+    elif [ -f /data/.gnupg/signing-key-id ]; then
+      KEYID=$(cat /data/.gnupg/signing-key-id)
+      echo "  signingkey = ${KEYID}" >> /data/.gitconfig
+    fi
+
+    echo "==> Git setup complete"
+{{- end }}

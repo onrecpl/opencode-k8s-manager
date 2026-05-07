@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "opencode.fullname" . }}
+  labels:
+    {{- include "opencode.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "opencode.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "opencode.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if and .Values.projectMgr.enabled (or .Values.git.config.userName .Values.git.config.userEmail) }}
+      initContainers:
+        - name: git-setup
+          image: alpine:3.20
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - /scripts/setup.sh
+          volumeMounts:
+            - name: opencode-data
+              mountPath: /data
+            - name: opencode-keys
+              mountPath: /keys
+              readOnly: true
+            - name: git-setup-script
+              mountPath: /scripts
+              readOnly: true
+      {{- end }}
+      containers:
+        - name: opencode
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            {{- toYaml .Values.command | nindent 12 }}
+          args:
+            {{- toYaml .Values.args | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            {{- toYaml .Values.env | nindent 12 }}
+            {{- if .Values.projectMgr.enabled }}
+            - name: GIT_SSH_COMMAND
+              value: "ssh -i /data/.ssh/id_ed25519 -o UserKnownHostsFile=/data/.ssh/known_hosts -o StrictHostKeyChecking=accept-new"
+            - name: GNUPGHOME
+              value: /data/.gnupg
+            - name: GIT_CONFIG_GLOBAL
+              value: /data/.gitconfig
+            {{- end }}
+          {{- if or .Values.infisical.enabled .Values.envFromSecrets }}
+          envFrom:
+            {{- if .Values.infisical.enabled }}
+            - secretRef:
+                name: {{ .Values.infisical.managedSecret.name }}
+            {{- end }}
+            {{- range .Values.envFromSecrets }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          {{- end }}
+          volumeMounts:
+            - name: opencode-data
+              mountPath: {{ .Values.persistence.mountPath }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+        {{- if .Values.projectMgr.enabled }}
+        - name: project-mgr
+          image: "{{ .Values.projectMgr.image.repository }}:{{ .Values.projectMgr.image.tag }}"
+          imagePullPolicy: {{ .Values.projectMgr.image.pullPolicy }}
+          ports:
+            - name: project-mgr
+              containerPort: {{ .Values.projectMgr.port }}
+              protocol: TCP
+          env:
+            - name: PROJECTS_DIR
+              value: {{ .Values.projectMgr.projectsDir | quote }}
+            - name: KEYS_DIR
+              value: /keys
+            - name: BASE_PATH
+              value: {{ .Values.projectMgr.basePath | quote }}
+            - name: PORT
+              value: {{ .Values.projectMgr.port | quote }}
+          {{- with .Values.projectMgr.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: opencode-data
+              mountPath: /data
+            - name: opencode-keys
+              mountPath: /keys
+        {{- end }}
+      volumes:
+        - name: opencode-data
+          persistentVolumeClaim:
+            claimName: {{ if .Values.persistence.existingClaim }}{{ .Values.persistence.existingClaim }}{{ else }}{{ include "opencode.fullname" . }}{{ end }}
+        {{- if .Values.projectMgr.enabled }}
+        - name: opencode-keys
+          persistentVolumeClaim:
+            claimName: {{ include "opencode.fullname" . }}-keys
+        {{- end }}
+        {{- if and .Values.projectMgr.enabled (or .Values.git.config.userName .Values.git.config.userEmail) }}
+        - name: git-setup-script
+          configMap:
+            name: {{ include "opencode.fullname" . }}-git-setup
+            defaultMode: 0755
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
